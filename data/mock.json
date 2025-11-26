@@ -1,0 +1,90 @@
+{
+  "warehouse": {
+    "totalArea": "2967.56㎡",
+    "currentStock": "1478.40t",
+    "temperature": "25.3℃",
+    "humidity": "45%",
+    "capacity": "2000t",
+    "occupancyRate": "73.92%"
+  },
+  "logistics": {
+    "routes": [
+      {
+        "id": "route1",
+        "path": [
+          [0, 0, 0],
+          [10, 0, 0],
+          [10, 5, 0],
+          [20, 5, 0],
+          [20, 10, 0]
+        ],
+        "particles": 50
+      },
+      {
+        "id": "route2",
+        "path": [
+          [0, 10, 0],
+          [8, 10, 0],
+          [8, 15, 0],
+          [15, 15, 0],
+          [15, 20, 0]
+        ],
+        "particles": 40
+      }
+    ],
+    "todayInbound": "486/27",
+    "todayOutbound": "421/19",
+    "inventoryTurnover": [
+      {"name": "Q1", "value": 78},
+      {"name": "Q2", "value": 85},
+      {"name": "Q3", "value": 92},
+      {"name": "Q4", "value": 88}
+    ]
+  },
+  "equipment": {
+    "forklifts": [
+      {"id": "FL001", "status": "running", "location": "A1", "battery": 85},
+      {"id": "FL002", "status": "idle", "location": "B3", "battery": 65},
+      {"id": "FL003", "status": "maintenance", "location": "C5", "battery": 30}
+    ],
+    "conveyors": [
+      {"id": "CV001", "status": "running", "efficiency": 95},
+      {"id": "CV002", "status": "running", "efficiency": 92},
+      {"id": "CV003", "status": "idle", "efficiency": 0}
+    ],
+    "sensors": [
+      {"id": "S001", "type": "temperature", "value": 25.3, "unit": "℃"},
+      {"id": "S002", "type": "humidity", "value": 45, "unit": "%"},
+      {"id": "S003", "type": "pressure", "value": 101.3, "unit": "kPa"}
+    ]
+  },
+  "inventory": {
+    "categories": [
+      {"name": "线缆", "quantity": 1250, "unit": "件", "percentage": 35},
+      {"name": "设备", "quantity": 850, "unit": "台", "percentage": 25},
+      {"name": "配件", "quantity": 1400, "unit": "个", "percentage": 40}
+    ],
+    "topCustomers": [
+      {"name": "华为技术", "value": 2450},
+      {"name": "中兴通讯", "value": 1980},
+      {"name": "腾讯云", "value": 1750},
+      {"name": "阿里云", "value": 1620},
+      {"name": "比亚迪", "value": 1450}
+    ],
+    "energyConsumption": [
+      {"time": "00:00", "value": 45},
+      {"time": "04:00", "value": 35},
+      {"time": "08:00", "value": 78},
+      {"time": "12:00", "value": 120},
+      {"time": "16:00", "value": 145},
+      {"time": "20:00", "value": 95}
+    ]
+  },
+  "zones": [
+    {"id": "Z001", "name": "线缆存放区", "area": "200㎡", "occupancy": "75%", "temperature": "24.5℃"},
+    {"id": "Z002", "name": "设备存放区", "area": "150㎡", "occupancy": "60%", "temperature": "25.2℃"},
+    {"id": "Z003", "name": "配件存放区", "area": "180㎡", "occupancy": "85%", "temperature": "24.8℃"},
+    {"id": "Z004", "name": "收货区", "area": "100㎡", "occupancy": "30%", "temperature": "26.0℃"},
+    {"id": "Z005", "name": "发货区", "area": "120㎡", "occupancy": "45%", "temperature": "25.5℃"}
+  ]
+}

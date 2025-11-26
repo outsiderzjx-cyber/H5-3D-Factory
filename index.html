@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数字孪生仓库 - 世界职业技能院校大赛</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.7.1/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.1.2/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background-color: #0A1F33;
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* 顶部标题栏 */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 60px;
+      background: linear-gradient(90deg, #0A1F33 0%, #00C2FF 50%, #0A1F33 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      box-shadow: 0 2px 10px rgba(0, 194, 255, 0.3);
+    }
+
+    .header-title {
+      font-size: 24px;
+      font-weight: bold;
+      background: linear-gradient(90deg, #FFD700, #FFA500);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+
+    .header-subtitle {
+      position: absolute;
+      right: 20px;
+      font-size: 16px;
+      color: #00FF9D;
+      background: rgba(0, 26, 51, 0.7);
+      padding: 5px 10px;
+      border-radius: 15px;
+      border: 1px solid #00C2FF;
+    }
+
+    /* 主容器布局 */
+    .container {
+      display: flex;
+      height: 100vh;
+      margin-top: 60px;
+    }
+
+    /* 3D场景区域 */
+    .scene-container {
+      width: 70%;
+      height: calc(100vh - 60px);
+      position: relative;
+      background-color: #001122;
+      overflow: hidden;
+    }
+
+    #scene {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 数据面板区域 */
+    .panel-container {
+      width: 30%;
+      height: calc(100vh - 60px);
+      background: rgba(10, 31, 51, 0.9);
+      border-left: 1px solid #00C2FF;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .panel-header {
+      padding: 15px;
+      background: rgba(0, 194, 255, 0.2);
+      border-bottom: 1px solid #00C2FF;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .panel-content {
+      padding: 15px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    /* 实时数据卡片 */
+    .data-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .data-card {
+      background: rgba(0, 38, 77, 0.6);
+      border: 1px solid #00C2FF;
+      border-radius: 8px;
+      padding: 15px;
+      text-align: center;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .data-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 5px 15px rgba(0, 194, 255, 0.4);
+      background: rgba(0, 58, 117, 0.7);
+    }
+
+    .data-card .value {
+      font-size: 24px;
+      font-weight: bold;
+      color: #00FF9D;
+      margin: 5px 0;
+    }
+
+    .data-card .label {
+      font-size: 14px;
+      color: #aaa;
+    }
+
+    /* 图表容器 */
+    .chart-container {
+      margin: 20px 0;
+      height: 250px;
+      background: rgba(0, 38, 77, 0.6);
+      border: 1px solid #00C2FF;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    /* TOP5列表 */
+    .top-list {
+      margin-top: 20px;
+    }
+
+    .top-list h3 {
+      color: #00C2FF;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    .top-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #00C2FF;
+    }
+
+    .top-item:last-child {
+      border-bottom: none;
+    }
+
+    .top-rank {
+      width: 25px;
+      height: 25px;
+      background: #00C2FF;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    /* 左侧菜单栏 */
+    .menu-container {
+      position: absolute;
+      left: 20px;
+      top: 80px;
+      width: 200px;
+      background: rgba(10, 31, 51, 0.9);
+      border: 1px solid #00C2FF;
+      border-radius: 8px;
+      padding: 15px;
+      z-index: 100;
+    }
+
+    .menu-item {
+      padding: 12px;
+      margin: 8px 0;
+      background: rgba(0, 38, 77, 0.6);
+      border: 1px solid #00C2FF;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: center;
+    }
+
+    .menu-item:hover {
+      background: rgba(0, 194, 255, 0.3);
+      transform: translateX(5px);
+    }
+
+    .menu-item.active {
+      background: rgba(0, 194, 255, 0.5);
+      border-color: #00FF9D;
+      color: #00FF9D;
+    }
+
+    /* 控制按钮 */
+    .control-buttons {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .control-btn {
+      padding: 12px 20px;
+      background: linear-gradient(90deg, #00C2FF, #00FF9D);
+      border: none;
+      border-radius: 25px;
+      color: #0A1F33;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 10px rgba(0, 194, 255, 0.3);
+    }
+
+    .control-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 15px rgba(0, 194, 255, 0.5);
+    }
+
+    /* 悬停高亮效果 */
+    .highlight {
+      position: absolute;
+      background: rgba(0, 255, 157, 0.3);
+      border: 2px solid #00FF9D;
+      border-radius: 4px;
+      padding: 5px 10px;
+      color: white;
+      font-size: 14px;
+      pointer-events: none;
+      z-index: 1000;
+      display: none;
+      backdrop-filter: blur(5px);
+    }
+
+    /* 弹窗样式 */
+    .popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(10, 31, 51, 0.95);
+      border: 2px solid #00C2FF;
+      border-radius: 10px;
+      padding: 20px;
+      z-index: 2000;
+      width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+      display: none;
+      box-shadow: 0 0 30px rgba(0, 194, 255, 0.5);
+    }
+
+    .popup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #00C2FF;
+    }
+
+    .popup-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #00FF9D;
+    }
+
+    .close-btn {
+      background: #ff4757;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    /* 货位可视化 */
+    .storage-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 3px;
+      margin: 15px 0;
+    }
+
+    .storage-slot {
+      aspect-ratio: 1;
+      border: 1px solid #666;
+      border-radius: 3px;
+    }
+
+    .storage-slot.occupied {
+      background: #00C2FF;
+    }
+
+    .storage-slot.empty {
+      background: #333;
+    }
+
+    /* 动画效果 */
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 1024px) {
+      .scene-container {
+        width: 60%;
+      }
+      .panel-container {
+        width: 40%;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .scene-container {
+        width: 100%;
+        height: 70vh;
+      }
+      .panel-container {
+        width: 100%;
+        height: 30vh;
+      }
+      .container {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部标题栏 -->
+  <div class="header">
+    <div class="header-title">世界职业技能院校大赛 - 数字孪生仓库</div>
+    <div class="header-subtitle">效果炸裂 操作简单！</div>
+  </div>
+
+  <!-- 主容器 -->
+  <div class="container">
+    <!-- 3D场景区域 -->
+    <div class="scene-container">
+      <div id="scene"></div>
+      
+      <!-- 高亮提示框 -->
+      <div id="highlight" class="highlight"></div>
+      
+      <!-- 弹窗 -->
+      <div id="popup" class="popup">
+        <div class="popup-header">
+          <div class="popup-title" id="popup-title">区域信息</div>
+          <button class="close-btn" id="close-popup">×</button>
+        </div>
+        <div id="popup-content"></div>
+      </div>
+      
+      <!-- 控制按钮 -->
+      <div class="control-buttons">
+        <button class="control-btn" id="logistics-btn">物流演示</button>
+        <button class="control-btn" id="reset-view">返回场景</button>
+      </div>
+    </div>
+
+    <!-- 数据面板区域 -->
+    <div class="panel-container">
+      <div class="panel-header">实时数据监控面板</div>
+      <div class="panel-content">
+        <!-- 实时数据卡片 -->
+        <div class="data-cards">
+          <div class="data-card">
+            <div class="label">今日入库量</div>
+            <div class="value" id="inbound-value">486/27</div>
+          </div>
+          <div class="data-card">
+            <div class="label">今日出库量</div>
+            <div class="value" id="outbound-value">421/19</div>
+          </div>
+          <div class="data-card">
+            <div class="label">设备完好率</div>
+            <div class="value" id="equipment-rate">96.8%</div>
+          </div>
+          <div class="data-card">
+            <div class="label">库存周转率</div>
+            <div class="value" id="turnover-rate">88.5%</div>
+          </div>
+        </div>
+
+        <!-- 库存周转率图表 -->
+        <div class="chart-container">
+          <div id="turnover-chart" style="width: 100%; height: 100%;"></div>
+        </div>
+
+        <!-- 能耗趋势图表 -->
+        <div class="chart-container">
+          <div id="energy-chart" style="width: 100%; height: 100%;"></div>
+        </div>
+
+        <!-- TOP5客户列表 -->
+        <div class="top-list">
+          <h3>本年度服务客户数TOP5</h3>
+          <div id="top-customers-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 左侧菜单栏 -->
+  <div class="menu-container">
+    <div class="menu-item active" data-menu="overview">总览</div>
+    <div class="menu-item" data-menu="inventory">物资管理</div>
+    <div class="menu-item" data-menu="equipment">设备管理</div>
+    <div class="menu-item" data-menu="green">绿色低碳</div>
+    <div class="menu-item" data-menu="zones">区域管理</div>
+  </div>
+
+  <script>
+    // 全局变量
+    let scene, camera, renderer, controls;
+    let warehouseGroup = new THREE.Group();
+    let raycaster = new THREE.Raycaster();
+    let mouse = new THREE.Vector2();
+    let selectedObject = null;
+    let data = {};
+    let animationId;
+    let logisticsAnimationActive = false;
+
+    // 初始化应用
+    async function init() {
+      // 加载数据
+      try {
+        const response = await fetch('./data/mock.json');
+        data = await response.json();
+        updateDataPanels();
+      } catch (error) {
+        console.error('Failed to load data:', error);
+        // 使用默认数据
+        data = {
+          "warehouse": {
+            "totalArea": "2967.56㎡",
+            "currentStock": "1478.40t",
+            "temperature": "25.3℃",
+            "humidity": "45%",
+            "capacity": "2000t",
+            "occupancyRate": "73.92%"
+          },
+          "logistics": {
+            "routes": [
+              {
+                "id": "route1",
+                "path": [
+                  [0, 0, 0],
+                  [10, 0, 0],
+                  [10, 5, 0],
+                  [20, 5, 0],
+                  [20, 10, 0]
+                ],
+                "particles": 50
+              }
+            ],
+            "todayInbound": "486/27",
+            "todayOutbound": "421/19",
+            "inventoryTurnover": [
+              {"name": "Q1", "value": 78},
+              {"name": "Q2", "value": 85},
+              {"name": "Q3", "value": 92},
+              {"name": "Q4", "value": 88}
+            ]
+          },
+          "equipment": {
+            "forklifts": [
+              {"id": "FL001", "status": "running", "location": "A1", "battery": 85},
+              {"id": "FL002", "status": "idle", "location": "B3", "battery": 65}
+            ],
+            "conveyors": [
+              {"id": "CV001", "status": "running", "efficiency": 95},
+              {"id": "CV002", "status": "running", "efficiency": 92}
+            ],
+            "sensors": [
+              {"id": "S001", "type": "temperature", "value": 25.3, "unit": "℃"},
+              {"id": "S002", "type": "humidity", "value": 45, "unit": "%"}
+            ]
+          },
+          "inventory": {
+            "categories": [
+              {"name": "线缆", "quantity": 1250, "unit": "件", "percentage": 35},
+              {"name": "设备", "quantity": 850, "unit": "台", "percentage": 25},
+              {"name": "配件", "quantity": 1400, "unit": "个", "percentage": 40}
+            ],
+            "topCustomers": [
+              {"name": "华为技术", "value": 2450},
+              {"name": "中兴通讯", "value": 1980},
+              {"name": "腾讯云", "value": 1750},
+              {"name": "阿里云", "value": 1620},
+              {"name": "比亚迪", "value": 1450}
+            ],
+            "energyConsumption": [
+              {"time": "00:00", "value": 45},
+              {"time": "04:00", "value": 35},
+              {"time": "08:00", "value": 78},
+              {"time": "12:00", "value": 120},
+              {"time": "16:00", "value": 145},
+              {"time": "20:00", "value": 95}
+            ]
+          },
+          "zones": [
+            {"id": "Z001", "name": "线缆存放区", "area": "200㎡", "occupancy": "75%", "temperature": "24.5℃"},
+            {"id": "Z002", "name": "设备存放区", "area": "150㎡", "occupancy": "60%", "temperature": "25.2℃"},
+            {"id": "Z003", "name": "配件存放区", "area": "180㎡", "occupancy": "85%", "temperature": "24.8℃"},
+            {"id": "Z004", "name": "收货区", "area": "100㎡", "occupancy": "30%", "temperature": "26.0℃"},
+            {"id": "Z005", "name": "发货区", "area": "120㎡", "occupancy": "45%", "temperature": "25.5℃"}
+          ]
+        };
+        updateDataPanels();
+      }
+
+      // 初始化Three.js场景
+      initScene();
+      
+      // 初始化图表
+      initCharts();
+      
+      // 绑定事件
+      bindEvents();
+      
+      // 开始渲染循环
+      animate();
+    }
+
+    // 初始化Three.js场景
+    function initScene() {
+      // 创建场景
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x001122);
+      scene.fog = new THREE.Fog(0x001122, 20, 100);
+
+      // 创建相机
+      camera = new THREE.PerspectiveCamera(75, window.innerWidth * 0.7 / (window.innerHeight - 60), 0.1, 1000);
+      camera.position.set(20, 20, 30);
+      camera.lookAt(0, 0, 0);
+
+      // 创建渲染器
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth * 0.7, window.innerHeight - 60);
+      renderer.shadowMap.enabled = true;
+      document.getElementById('scene').appendChild(renderer.domElement);
+
+      // 添加光源
+      const ambientLight = new THREE.AmbientLight(0x404040, 1.5);
+      scene.add(ambientLight);
+
+      const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+      directionalLight.position.set(20, 30, 20);
+      directionalLight.castShadow = true;
+      scene.add(directionalLight);
+
+      // 添加轨道控制器
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+
+      // 创建仓库模型
+      createWarehouse();
+    }
+
+    // 创建仓库模型
+    function createWarehouse() {
+      // 清除现有模型
+      while (warehouseGroup.children.length > 0) {
+        warehouseGroup.remove(warehouseGroup.children[0]);
+      }
+
+      // 地面
+      const groundGeometry = new THREE.PlaneGeometry(40, 40);
+      const groundMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0x1a3a5f,
+        roughness: 0.8,
+        metalness: 0.2
+      });
+      const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      warehouseGroup.add(ground);
+
+      // 围墙
+      const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x2a4a6f });
+      
+      // 四面墙
+      const wallThickness = 0.5;
+      const wallHeight = 10;
+      
+      // 前墙
+      const frontWall = new THREE.Mesh(
+        new THREE.BoxGeometry(40, wallHeight, wallThickness),
+        wallMaterial
+      );
+      frontWall.position.z = -20;
+      frontWall.position.y = wallHeight / 2;
+      frontWall.castShadow = true;
+      frontWall.receiveShadow = true;
+      warehouseGroup.add(frontWall);
+
+      // 后墙
+      const backWall = new THREE.Mesh(
+        new THREE.BoxGeometry(40, wallHeight, wallThickness),
+        wallMaterial
+      );
+      backWall.position.z = 20;
+      backWall.position.y = wallHeight / 2;
+      backWall.castShadow = true;
+      backWall.receiveShadow = true;
+      warehouseGroup.add(backWall);
+
+      // 左墙
+      const leftWall = new THREE.Mesh(
+        new THREE.BoxGeometry(wallThickness, wallHeight, 40),
+        wallMaterial
+      );
+      leftWall.position.x = -20;
+      leftWall.position.y = wallHeight / 2;
+      leftWall.castShadow = true;
+      leftWall.receiveShadow = true;
+      warehouseGroup.add(leftWall);
+
+      // 右墙
+      const rightWall = new THREE.Mesh(
+        new THREE.BoxGeometry(wallThickness, wallHeight, 40),
+        wallMaterial
+      );
+      rightWall.position.x = 20;
+      rightWall.position.y = wallHeight / 2;
+      rightWall.castShadow = true;
+      rightWall.receiveShadow = true;
+      warehouseGroup.add(rightWall);
+
+      // 创建货架
+      createRacks();
+
+      // 创建区域标识
+      createZones();
+
+      // 添加到场景
+      scene.add(warehouseGroup);
+    }
+
+    // 创建货架
+    function createRacks() {
+      const rackMaterial = new THREE.MeshStandardMaterial({ color: 0x555555 });
+      
+      // 创建多排货架
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < 3; j++) {
+          const rackGeometry = new THREE.BoxGeometry(2, 6, 0.5);
+          const rack = new THREE.Mesh(rackGeometry, rackMaterial);
+          
+          // 计算位置
+          const x = -15 + i * 4;
+          const z = -15 + j * 10;
+          
+          rack.position.set(x, 3, z);
+          rack.castShadow = true;
+          rack.receiveShadow = true;
+          
+          // 添加名称属性
+          rack.userData = {
+            name: `货架-${String.fromCharCode(65 + j)}${i + 1}`,
+            type: 'rack',
+            id: `rack-${j}-${i}`
+          };
+          
+          warehouseGroup.add(rack);
+        }
+      }
+    }
+
+    // 创建区域标识
+    function createZones() {
+      // 为每个区域创建标识
+      data.zones.forEach((zone, index) => {
+        const zoneGeometry = new THREE.BoxGeometry(6, 0.2, 6);
+        const zoneMaterial = new THREE.MeshStandardMaterial({ 
+          color: getZoneColor(index),
+          transparent: true,
+          opacity: 0.7
+        });
+        const zoneMesh = new THREE.Mesh(zoneGeometry, zoneMaterial);
+        
+        // 计算位置
+        const x = -12 + (index % 3) * 10;
+        const z = -10 + Math.floor(index / 3) * 10;
+        
+        zoneMesh.position.set(x, 0.1, z);
+        zoneMesh.userData = {
+          name: zone.name,
+          type: 'zone',
+          id: zone.id,
+          zoneData: zone
+        };
+        
+        warehouseGroup.add(zoneMesh);
+      });
+    }
+
+    // 获取区域颜色
+    function getZoneColor(index) {
+      const colors = [0xff6b6b, 0x4ecdc4, 0x45b7d1, 0x96ceb4, 0xfeca57];
+      return colors[index % colors.length];
+    }
+
+    // 初始化图表
+    function initCharts() {
+      // 库存周转率图表
+      const turnoverChart = echarts.init(document.getElementById('turnover-chart'), 'dark');
+      const turnoverOption = {
+        title: {
+          text: '库存周转率',
+          textStyle: { color: '#00C2FF' }
+        },
+        tooltip: {},
+        xAxis: {
+          type: 'category',
+          data: data.logistics.inventoryTurnover.map(item => item.name)
+        },
+        yAxis: {
+          type: 'value',
+          name: '百分比(%)'
+        },
+        series: [{
+          data: data.logistics.inventoryTurnover.map(item => item.value),
+          type: 'bar',
+          itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: '#00C2FF' },
+              { offset: 1, color: '#00FF9D' }
+            ])
+          }
+        }]
+      };
+      turnoverChart.setOption(turnoverOption);
+
+      // 能耗趋势图表
+      const energyChart = echarts.init(document.getElementById('energy-chart'), 'dark');
+      const energyOption = {
+        title: {
+          text: '能耗趋势',
+          textStyle: { color: '#00C2FF' }
+        },
+        tooltip: {},
+        xAxis: {
+          type: 'category',
+          data: data.inventory.energyConsumption.map(item => item.time)
+        },
+        yAxis: {
+          type: 'value',
+          name: '能耗(kW)'
+        },
+        series: [{
+          data: data.inventory.energyConsumption.map(item => item.value),
+          type: 'line',
+          smooth: true,
+          lineStyle: {
+            color: '#00FF9D'
+          },
+          itemStyle: {
+            color: '#00C2FF'
+          }
+        }]
+      };
+      energyChart.setOption(energyOption);
+
+      // 更新TOP5列表
+      updateTopCustomersList();
+    }
+
+    // 更新TOP5列表
+    function updateTopCustomersList() {
+      const container = document.getElementById('top-customers-list');
+      container.innerHTML = '';
+      
+      data.inventory.topCustomers.forEach((customer, index) => {
+        const item = document.createElement('div');
+        item.className = 'top-item';
+        item.innerHTML = `
+          <div>
+            <span class="top-rank">${index + 1}</span>
+            <span style="margin-left: 10px;">${customer.name}</span>
+          </div>
+          <div>${customer.value}次</div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // 更新数据面板
+    function updateDataPanels() {
+      document.getElementById('inbound-value').textContent = data.logistics.todayInbound;
+      document.getElementById('outbound-value').textContent = data.logistics.todayOutbound;
+      
+      // 随机设备完好率
+      const equipmentRate = 90 + Math.random() * 9;
+      document.getElementById('equipment-rate').textContent = equipmentRate.toFixed(1) + '%';
+      
+      // 随机库存周转率
+      const turnoverRate = 80 + Math.random() * 15;
+      document.getElementById('turnover-rate').textContent = turnoverRate.toFixed(1) + '%';
+    }
+
+    // 绑定事件
+    function bindEvents() {
+      // 窗口大小调整
+      window.addEventListener('resize', onWindowResize);
+
+      // 鼠标移动事件
+      renderer.domElement.addEventListener('mousemove', onMouseMove);
+      renderer.domElement.addEventListener('click', onMouseClick);
+
+      // 控制按钮事件
+      document.getElementById('logistics-btn').addEventListener('click', startLogisticsAnimation);
+      document.getElementById('reset-view').addEventListener('click', resetView);
+
+      // 关闭弹窗
+      document.getElementById('close-popup').addEventListener('click', () => {
+        document.getElementById('popup').style.display = 'none';
+      });
+
+      // 菜单点击事件
+      document.querySelectorAll('.menu-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          // 移除所有活动状态
+          document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+          // 添加当前活动状态
+          e.target.classList.add('active');
+          // 这里可以添加菜单切换逻辑
+        });
+      });
+    }
+
+    // 窗口大小调整事件
+    function onWindowResize() {
+      camera.aspect = window.innerWidth * 0.7 / (window.innerHeight - 60);
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth * 0.7, window.innerHeight - 60);
+    }
+
+    // 鼠标移动事件
+    function onMouseMove(event) {
+      // 计算鼠标位置
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      // 射线检测
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(warehouseGroup.children);
+
+      if (intersects.length > 0) {
+        const object = intersects[0].object;
+        if (object.userData && object.userData.name) {
+          // 显示高亮提示
+          const highlight = document.getElementById('highlight');
+          highlight.style.display = 'block';
+          highlight.textContent = object.userData.name;
+          highlight.style.left = event.pageX + 10 + 'px';
+          highlight.style.top = event.pageY - 30 + 'px';
+          
+          // 高亮对象
+          if (selectedObject !== object) {
+            // 重置之前的高亮
+            if (selectedObject) {
+              selectedObject.material.emissive?.setHex(selectedObject.currentHex || 0x000000);
+            }
+            
+            // 高亮当前对象
+            selectedObject = object;
+            if (!selectedObject.currentHex) {
+              selectedObject.currentHex = selectedObject.material.color.getHex();
+            }
+            selectedObject.material.emissive.setHex(0x00FF9D);
+          }
+        } else {
+          resetHighlight();
+        }
+      } else {
+        resetHighlight();
+      }
+    }
+
+    // 重置高亮
+    function resetHighlight() {
+      if (selectedObject) {
+        selectedObject.material.emissive?.setHex(selectedObject.currentHex || 0x000000);
+        selectedObject = null;
+      }
+      document.getElementById('highlight').style.display = 'none';
+    }
+
+    // 鼠标点击事件
+    function onMouseClick(event) {
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(warehouseGroup.children);
+
+      if (intersects.length > 0) {
+        const object = intersects[0].object;
+        if (object.userData && object.userData.name) {
+          showPopup(object.userData);
+        }
+      }
+    }
+
+    // 显示弹窗
+    function showPopup(userData) {
+      const popup = document.getElementById('popup');
+      const title = document.getElementById('popup-title');
+      const content = document.getElementById('popup-content');
+      
+      title.textContent = userData.name;
+      
+      let contentHtml = '';
+      
+      if (userData.type === 'zone' && userData.zoneData) {
+        // 区域信息
+        contentHtml = `
+          <div><strong>区域ID:</strong> ${userData.zoneData.id}</div>
+          <div><strong>面积:</strong> ${userData.zoneData.area}</div>
+          <div><strong>占用率:</strong> ${userData.zoneData.occupancy}</div>
+          <div><strong>温度:</strong> ${userData.zoneData.temperature}</div>
+          
+          <h4 style="margin: 15px 0 10px; color: #00C2FF;">货位状态</h4>
+          <div class="storage-grid" id="storage-grid">
+          </div>
+        `;
+      } else if (userData.type === 'rack') {
+        // 货架信息
+        contentHtml = `
+          <div><strong>货架ID:</strong> ${userData.id}</div>
+          <div><strong>位置:</strong> ${userData.name}</div>
+          <div><strong>状态:</strong> <span style="color: #00FF9D;">正常</span></div>
+          
+          <h4 style="margin: 15px 0 10px; color: #00C2FF;">货位状态</h4>
+          <div class="storage-grid" id="storage-grid">
+          </div>
+        `;
+      } else {
+        // 默认信息
+        contentHtml = `
+          <div><strong>对象ID:</strong> ${userData.id || 'N/A'}</div>
+          <div><strong>类型:</strong> ${userData.type || 'N/A'}</div>
+        `;
+      }
+      
+      content.innerHTML = contentHtml;
+      popup.style.display = 'block';
+      
+      // 生成货位可视化
+      setTimeout(() => {
+        generateStorageGrid();
+      }, 100);
+    }
+
+    // 生成货位网格
+    function generateStorageGrid() {
+      const gridContainer = document.getElementById('storage-grid');
+      if (!gridContainer) return;
+      
+      gridContainer.innerHTML = '';
+      
+      // 生成10x10的货位网格
+      for (let i = 0; i < 100; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'storage-slot';
+        
+        // 随机设置占用状态
+        if (Math.random() > 0.3) {
+          slot.classList.add('occupied');
+        } else {
+          slot.classList.add('empty');
+        }
+        
+        gridContainer.appendChild(slot);
+      }
+    }
+
+    // 开始物流动画
+    function startLogisticsAnimation() {
+      if (logisticsAnimationActive) return;
+      
+      logisticsAnimationActive = true;
+      document.getElementById('logistics-btn').textContent = '动画进行中...';
+      
+      // 创建物流粒子
+      createLogisticsParticles();
+      
+      // 5秒后停止动画
+      setTimeout(() => {
+        logisticsAnimationActive = false;
+        document.getElementById('logistics-btn').textContent = '物流演示';
+      }, 5000);
+    }
+
+    // 创建物流粒子
+    function createLogisticsParticles() {
+      // 这里简化处理，实际应用中可以创建更复杂的粒子系统
+      data.logistics.routes.forEach(route => {
+        // 创建粒子路径效果
+        route.path.forEach((point, index) => {
+          setTimeout(() => {
+            // 简单的视觉反馈
+            console.log(`物流路径点: ${point}`);
+          }, index * 300);
+        });
+      });
+    }
+
+    // 重置视角
+    function resetView() {
+      gsap.to(camera.position, {
+        x: 20,
+        y: 20,
+        z: 30,
+        duration: 1.5,
+        onUpdate: () => {
+          camera.lookAt(0, 0, 0);
+        }
+      });
+      
+      // 重置控制器
+      controls.reset();
+    }
+
+    // 动画循环
+    function animate() {
+      animationId = requestAnimationFrame(animate);
+      
+      // 更新控制器
+      controls.update();
+      
+      // 渲染场景
+      renderer.render(scene, camera);
+    }
+
+    // 启动应用
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
